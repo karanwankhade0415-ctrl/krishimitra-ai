@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Type } from "@google/genai";
 import { z } from "zod";
-import { DEFAULT_GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini";
+import {
+  extractSafeGeminiError,
+  generateWithGeminiFallback,
+  getGeminiClient,
+} from "@/lib/ai/gemini";
 
 const cropReqSchema = z.object({
   state: z.string().min(1),
@@ -67,8 +71,7 @@ Rules:
 2. Never guarantee yield or profits. For estimated profitability, provide realistic cost & return ranges in INR and explicitly state all assumptions (seed/input costs, average yield per acre, assumed market price per quintal, weather dependence).
 3. Include specific weather, pest, and market risks for each crop.`;
 
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response } = await generateWithGeminiFallback(ai, {
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -150,7 +153,7 @@ Rules:
       {
         ok: false,
         configured: true,
-        error: "Failed to generate crop recommendations from Gemini.",
+        error: extractSafeGeminiError(err),
       },
       { status: 500 }
     );

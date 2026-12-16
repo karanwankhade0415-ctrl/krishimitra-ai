@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Type } from "@google/genai";
 import { z } from "zod";
-import { DEFAULT_GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini";
+import {
+  extractSafeGeminiError,
+  generateWithGeminiFallback,
+  getGeminiClient,
+} from "@/lib/ai/gemini";
 
 const diseaseSchema = z.object({
   imageBase64: z.string().min(50).max(12_000_000),
@@ -52,8 +56,7 @@ CRITICAL HONESTY & SAFETY RULES:
 2. Even when symptoms are visible, frame identification as a visual possibility ("possibleDisease"), not a guaranteed lab confirmation.
 3. Always provide practical preventive measures, safe IPM-first treatment guidance, and explicit safety warnings (gloves/mask PPE, avoid unverified chemical mixes, verify with local KVK/agronomist).`;
 
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response } = await generateWithGeminiFallback(ai, {
       contents: [
         {
           role: "user",
@@ -134,8 +137,7 @@ CRITICAL HONESTY & SAFETY RULES:
       {
         ok: false,
         configured: true,
-        error:
-          "Failed to analyze image with Gemini Vision. Please verify API key & image size.",
+        error: extractSafeGeminiError(err),
       },
       { status: 500 }
     );

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { DEFAULT_GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini";
+import {
+  extractSafeGeminiError,
+  generateWithGeminiFallback,
+  getGeminiClient,
+} from "@/lib/ai/gemini";
 
 const chatSchema = z.object({
   messages: z
@@ -82,8 +86,7 @@ Rules:
       parts: [{ text: m.content }],
     }));
 
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response, model } = await generateWithGeminiFallback(ai, {
       contents,
       config: {
         systemInstruction,
@@ -108,7 +111,7 @@ Rules:
       ok: true,
       configured: true,
       reply: text,
-      model: DEFAULT_GEMINI_MODEL,
+      model,
     });
   } catch (err) {
     console.error("AI Chat error:", err);
@@ -116,8 +119,7 @@ Rules:
       {
         ok: false,
         configured: true,
-        error:
-          "Failed to generate agricultural guidance from Gemini API. Check server logs or API quota.",
+        error: extractSafeGeminiError(err),
       },
       { status: 500 }
     );

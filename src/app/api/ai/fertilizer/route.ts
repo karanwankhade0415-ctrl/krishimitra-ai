@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Type } from "@google/genai";
 import { z } from "zod";
-import { DEFAULT_GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini";
+import {
+  extractSafeGeminiError,
+  generateWithGeminiFallback,
+  getGeminiClient,
+} from "@/lib/ai/gemini";
 
 const fertilizerSchema = z.object({
   crop: z.string().min(1),
@@ -85,8 +89,7 @@ STRICT SAFETY & ACCURACY RULES:
       });
     }
 
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response } = await generateWithGeminiFallback(ai, {
       contents: [{ role: "user", parts }],
       config: {
         responseMimeType: "application/json",
@@ -158,7 +161,7 @@ STRICT SAFETY & ACCURACY RULES:
       {
         ok: false,
         configured: true,
-        error: "Failed to generate fertilizer guidance from Gemini.",
+        error: extractSafeGeminiError(err),
       },
       { status: 500 }
     );
